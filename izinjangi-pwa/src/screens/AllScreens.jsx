@@ -294,12 +294,13 @@ function EditFieldModal({title,placeholder,initialValue,multiline,type='text',on
 function CyclesModal({config,members,payments,payouts,onClose}) {
  const sym=config.currency?.symbol||config.currency?.code||'F'
  const nbSlots=config.nbSlots||config.nbMembers||members.length||1
+ const servedSet=new Set(payouts.map(p=>p.slotOrder!=null?Number(p.slotOrder):Number(p.cycle)))
+ const nextFree=Array.from({length:nbSlots},(_,i)=>i+1).find(o=>!servedSet.has(o))
  const slots=Array.from({length:nbSlots},(_,i)=>{
  const order=i+1
  const member=members.find(m=>m.slots?m.slots.some(s=>s.order===order):m.order===order)
- const payout=payouts.find(p=>p.slotOrder===order||p.cycle===order)
- const currentCycle=config.currentCycle||1
- const status=payout?'cloture':order===currentCycle?'encours':order<currentCycle?'passe':'futur'
+ const payout=payouts.find(p=>p.slotOrder!=null?Number(p.slotOrder)===order:p.cycle===order)
+ const status=payout?'cloture':order===nextFree?'encours':'futur'
  return {order,member,payout,status}
  })
  return (
