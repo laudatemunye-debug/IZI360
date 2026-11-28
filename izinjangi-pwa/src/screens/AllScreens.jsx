@@ -2727,6 +2727,15 @@ export function RapportScreen({config,members,payments,payouts,cycles,forcedAdva
  const closedCycles=new Set(payouts.map(p=>p.cycle))
  const pendingCycles=Array.from({length:currentCycle},(_,i)=>i+1).filter(c=>!closedCycles.has(c))
  const targetCycle=versForm.targetCycle?Number(versForm.targetCycle):(pendingCycles[0]||currentCycle)
+ const slotsOf=(m)=>m.slots?m.slots.map(x=>x.order):[m.order].filter(Boolean)
+ const servedSet=new Set(payouts.map(p=>Number(p.slotOrder)))
+ const benefM=members.find(x=>x.id===versForm.beneficiary)
+ const freeSlot=benefM?[...slotsOf(benefM)].sort((x,y)=>x-y).find(o=>!servedSet.has(o)):undefined
+ const nextFree=Array.from({length:nbSlots},(_,i)=>i+1).find(o=>!servedSet.has(o))
+ const suggested=nextFree?members.find(m=>m.status!=='sorti'&&slotsOf(m).includes(nextFree)):null
+ useEffect(()=>{
+ if(!versForm.beneficiary&&suggested) setVersForm(f=>({...f,beneficiary:suggested.id}))
+ },[suggested&&suggested.id])
  const targetPayments=payments.filter(p=>p.cycle===targetCycle&&p.type==='cotisation')
  const targetBrut=targetPayments.reduce((s,p)=>s+(p.amount||0),0)
  const targetPaidSlots=completeSlots(payments,targetCycle,config.cotisation)
@@ -2756,7 +2765,8 @@ export function RapportScreen({config,members,payments,payouts,cycles,forcedAdva
  const currentSlotMember=members.find(m=>m.slots?m.slots.some(s=>s.order===currentCycle):m.order===currentCycle)
 
  const submitVersement=()=>{
- if(!versForm.beneficiary) return alert('Sélectionnez un bénéficiaire.')
+ if(!benefM) return alert('Sélectionnez un bénéficiaire.')
+ if(!freeSlot) return alert('Ce membre a déjà reçu toutes ses places.')
  if(targetUnpaidMembers.length>0){
  const noms=targetUnpaidMembers.map(m=>m.name).join(', ')
  alert(`Vous ne pouvez pas verser cette cagnotte car ${noms} n'a/n'ont pas encore payé (Cycle ${targetCycle}).`)
@@ -2765,11 +2775,12 @@ export function RapportScreen({config,members,payments,payouts,cycles,forcedAdva
  setVersConfirm(true)
  }
  const doSubmitVersement=()=>{
- const m=members.find(x=>x.id===versForm.beneficiary)
- const slotOrd=Number(versForm.slotOrder)||targetCycle
- const p={id:'pyt_'+Date.now(),memberId:versForm.beneficiary,memberName:m?.name||'',slotOrder:slotOrd,cycle:targetCycle,amount:targetNet,brut:targetBrut,frais:targetFraisAmt,fraisPct,mode:versForm.mode,date:versForm.date,note:versForm.note,type:'versement',receiptNum:genRec(),createdAt:new Date().toISOString()}
+ const m=benefM
+ const wanted=Number(versForm.slotOrder)
+ const slotOrd=(wanted&&slotsOf(m).includes(wanted)&&!servedSet.has(wanted))?wanted:freeSlot
+ const p={id:'pyt_'+Date.now(),memberId:m.id,memberName:m?.name||'',slotOrder:slotOrd,cycle:targetCycle,amount:targetNet,brut:targetBrut,frais:targetFraisAmt,fraisPct,mode:versForm.mode,date:versForm.date,note:versForm.note,type:'versement',receiptNum:genRec(),createdAt:new Date().toISOString()}
  onPayout(p)
- if (targetCycle===currentCycle && currentCycle < nbSlots && onRenew) onRenew(versForm.beneficiary)
+ if (targetCycle===currentCycle && currentCycle < nbSlots && onRenew) onRenew(null)
  setVersConfirm(false)
  setVersPinStep(false)
  setVersPinError('')

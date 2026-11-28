@@ -196,6 +196,25 @@ export default function TontineModule({ assocId, onExit }) {
     persist(activeTontineId, nm, undefined, undefined, undefined, cfg)
   }, [members, config, activeTontineId])
 
+  useEffect(() => {
+    if (!activeTontineId || !members.length || !payouts.length) return
+    const used = new Set(); let changed = false
+    const np = [...payouts].sort((a, b) => (a.cycle || 0) - (b.cycle || 0)).map(py => {
+      const m = members.find(x => x.id === py.memberId)
+      if (!m) return py
+      const ords = (m.slots || [{ order: m.order }]).map(x => x.order).sort((a, b) => a - b)
+      const o = Number(py.slotOrder)
+      if (ords.includes(o) && !used.has(o)) { used.add(o); return py }
+      const free = ords.find(x => !used.has(x))
+      if (free == null) return py
+      used.add(free); changed = true
+      return { ...py, slotOrder: free }
+    })
+    if (!changed) return
+    setPayouts(np)
+    persist(activeTontineId, undefined, undefined, np)
+  }, [members, payouts, activeTontineId])
+
   const handlePayout = (payout) => {
     const py = [...payouts, payout]
     setPayouts(py)
