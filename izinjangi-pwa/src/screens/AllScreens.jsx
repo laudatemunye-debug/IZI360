@@ -2452,11 +2452,11 @@ function DocEvolution({data,config,sym,innerRef,payouts=[]}) {
  const dueTxt=(c)=>{const d=getCycleDueDate(config,c);return d?d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'2-digit'}):''}
  const paidIn=(r,c)=>r.cycles.filter(x=>x.cycle===c).reduce((t,x)=>t+x.got,0)
  const dueOf=(r)=>r.slots.length*data.cot
- const stOf=(r,c)=>{const p=paidIn(r,c);const d=dueOf(r);if(d>0&&p>=d) return 'ok';if(p>0) return 'partial';return r.cycles.some(x=>x.cycle===c&&x.late)?'late':'future'}
+ const stOf=(r,c)=>{const p=paidIn(r,c);const d=dueOf(r);if(d>0&&p>=d) return 'ok';if(p>0) return 'partial';if(r.cycles.some(x=>x.cycle===c&&x.late)) return 'late';return (c===data.effCycle&&d>0)?'today':'future'}
  const paidDate=(r,c)=>{let d='';r.tx.forEach(g=>g.lines.forEach(l=>{if(l.cycle===c&&g.date&&g.date>d) d=g.date}));return d}
  const short=(s)=>{const t=String(s||'');return t.length>24?t.slice(0,23)+'…':t}
  const th={padding:'6px 3px',fontSize:10,fontWeight:700,color:C.gd,backgroundColor:C.gl,textAlign:'center',borderLeft:`1px solid ${C.white}`}
- const cellBg=(st)=>st==='ok'?C.gl:st==='partial'?C.ambl:st==='late'?C.rdl:'transparent'
+ const cellBg=(st)=>st==='ok'?C.gl:st==='partial'?C.ambl:st==='late'?C.rdl:st==='today'?'#E6F1FB':'transparent'
  const td=(st)=>({padding:'5px 3px',textAlign:'center',fontSize:11,borderBottom:`1px solid ${C.gr}`,borderLeft:`1px solid ${C.gr}`,backgroundColor:cellBg(st)})
  const nameTd={padding:'5px 6px',borderBottom:`1px solid ${C.gr}`}
  const startTxt=config.startDate?fdShort(config.startDate):(config.createdAt?fdShort(config.createdAt)+' (création)':'non définie')
@@ -2471,7 +2471,7 @@ function DocEvolution({data,config,sym,innerRef,payouts=[]}) {
  <DocShell config={config} title="Évolution de contribution" sub={subTxt} width={PW}>{children}</DocShell>
  </div>
  )
- const legend=<div style={{fontSize:10,color:C.text2,marginBottom:8}}>Montants en {sym}. Vert : payé · Violet : tour déjà servi · Orange : partiel · Rouge : en retard · Vide : à venir. La date sous un montant est celle du paiement.</div>
+ const legend=<div style={{fontSize:10,color:C.text2,marginBottom:8}}>Montants en {sym}. Vert : payé · Violet : tour déjà servi · Orange : partiel · Bleu : tour du jour à payer · Rouge : en retard · Vide : à venir. La date sous un montant est celle du paiement.</div>
  const rowChunks=[]
  for(let i=0;i<data.rows.length;i+=RP) rowChunks.push(data.rows.slice(i,i+RP))
  if(!rowChunks.length) rowChunks.push([])
@@ -2514,6 +2514,7 @@ function DocEvolution({data,config,sym,innerRef,payouts=[]}) {
  {st==='ok'&&<><div style={{fontWeight:800,color:okColor}}>{num(p)}</div><div style={{fontSize:9,color:C.text2}}>{sd(paidDate(r,c))}</div></>}
  {st==='partial'&&<><div style={{fontWeight:800,color:C.ambd}}>{num(p)}</div><div style={{fontSize:9,color:C.ambd}}>reste {num(dueOf(r)-p)}</div></>}
  {st==='late'&&<div style={{fontWeight:700,color:C.rd}}>—</div>}
+ {st==='today'&&<div style={{fontWeight:700,fontSize:10,color:C.bl}}>à payer</div>}
  </td>
  )
  })}
