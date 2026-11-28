@@ -252,10 +252,7 @@ function SecurityQuestionModal({config,onSave,onCancel}) {
  <input type="password" inputMode="numeric" maxLength={4} value={pin} onChange={e=>{setPin(e.target.value);setErr('')}} placeholder="••••" style={fld}/>
  <div style={{height:12}}/>
  <label style={{fontSize:12,fontWeight:600,color:C.text2}}>Question *</label>
- <select value={q} onChange={e=>{setQ(e.target.value);setErr('')}} style={{...fld,cursor:'pointer'}}>
- <option value="">— Choisir une question —</option>
- {SECURITY_QUESTIONS.map(x=><option key={x} value={x}>{x}</option>)}
- </select>
+ <SheetSelect inp={fld} title="Question de sécurité" placeholder="— Choisir une question —" value={q} onChange={v=>{setQ(v);setErr('')}} options={SECURITY_QUESTIONS.map(x=>({value:x,label:x}))}/>
  <div style={{height:12}}/>
  <label style={{fontSize:12,fontWeight:600,color:C.text2}}>Réponse *</label>
  <input type="text" value={a} onChange={e=>{setA(e.target.value);setErr('')}} placeholder="Votre réponse secrète" style={fld}/>
@@ -504,14 +501,7 @@ export function SetupScreen({onDone, existingUsernames=[], onBack=null}) {
  const disabled=i>0 && !prevVal
  const options=Array.from({length:MAX_MOIS_DAY},(_,d)=>d+1).filter(d=>!prevVal||d>prevVal)
  return (
- <select key={i} disabled={disabled} style={{...inp,cursor:disabled?'not-allowed':'pointer',flex:'1 1 90px',opacity:disabled?0.5:1}} value={form.cotisationDates[i]||''}
- onChange={e=>{
- const v=Number(e.target.value)
- setForm(p=>{ const arr=[...p.cotisationDates]; arr[i]=v; for(let j=i+1;j<arr.length;j++) arr[j]=''; return {...p,cotisationDates:arr} })
- }}>
- <option value="">Date {i+1}</option>
- {options.map(d=><option key={d} value={d}>{d}</option>)}
- </select>
+ <SheetSelect key={i} disabled={disabled} inp={{...inp,cursor:disabled?'not-allowed':'pointer',flex:'1 1 90px',opacity:disabled?0.5:1}} title={`Date ${i+1}`} placeholder={`Date ${i+1}`} value={form.cotisationDates[i]||''} onChange={v0=>{const v=Number(v0);setForm(p=>{ const arr=[...p.cotisationDates]; arr[i]=v; for(let j=i+1;j<arr.length;j++) arr[j]=''; return {...p,cotisationDates:arr} })}} options={options.map(d=>({value:d,label:String(d)}))}/>
  )
  })}
  </div>
@@ -527,14 +517,7 @@ export function SetupScreen({onDone, existingUsernames=[], onBack=null}) {
  const disabled=i>0 && !prevVal
  const options=WEEKDAYS.filter((_,idx)=>idx>prevIdx)
  return (
- <select key={i} disabled={disabled} style={{...inp,cursor:disabled?'not-allowed':'pointer',flex:'1 1 140px',opacity:disabled?0.5:1}} value={form.cotisationDays[i]||''}
- onChange={e=>{
- const v=e.target.value
- setForm(p=>{ const arr=[...p.cotisationDays]; arr[i]=v; for(let j=i+1;j<arr.length;j++) arr[j]=''; return {...p,cotisationDays:arr} })
- }}>
- <option value="">Jour {i+1}</option>
- {options.map(d=><option key={d} value={d}>{d}</option>)}
- </select>
+ <SheetSelect key={i} disabled={disabled} inp={{...inp,cursor:disabled?'not-allowed':'pointer',flex:'1 1 140px',opacity:disabled?0.5:1}} title={`Jour ${i+1}`} placeholder={`Jour ${i+1}`} value={form.cotisationDays[i]||''} onChange={v=>{setForm(p=>{ const arr=[...p.cotisationDays]; arr[i]=v; for(let j=i+1;j<arr.length;j++) arr[j]=''; return {...p,cotisationDays:arr} })}} options={options.map(d=>({value:d,label:String(d)}))}/>
  )
  })}
  </div>
@@ -588,10 +571,7 @@ export function SetupScreen({onDone, existingUsernames=[], onBack=null}) {
  ))}
  <div>
  <label style={lbl}>Question de sécurité *</label>
- <select style={{...inp,cursor:'pointer'}} value={form.securityQuestion} onChange={e=>{setForm(p=>({...p,securityQuestion:e.target.value}));setPinError('')}}>
- <option value="">— Choisir une question —</option>
- {SECURITY_QUESTIONS.map(q=><option key={q} value={q}>{q}</option>)}
- </select>
+ <SheetSelect inp={{...inp,cursor:'pointer'}} title="Question de sécurité" placeholder="— Choisir une question —" value={form.securityQuestion} onChange={v=>{setForm(p=>({...p,securityQuestion:v}));setPinError('')}} options={SECURITY_QUESTIONS.map(q=>({value:q,label:q}))}/>
  </div>
  <div>
  <label style={lbl}>Réponse *</label>
@@ -1418,23 +1398,7 @@ export function AddMembreScreen({members,config,payouts=[],onBack,onSave}) {
  </div>
  <div>
  <label style={lbl}>Lien de parenté</label>
- <select style={inp} value={form.contactRelation} onChange={e=>setForm(p=>({...p,contactRelation:e.target.value}))}>
- <option value="">Sélectionner...</option>
- <option value="Époux/Épouse">Époux/Épouse</option>
- <option value="Père">Père</option>
- <option value="Mère">Mère</option>
- <option value="Frère">Frère</option>
- <option value="Sœur">Sœur</option>
- <option value="Fils">Fils</option>
- <option value="Fille">Fille</option>
- <option value="Oncle">Oncle</option>
- <option value="Tante">Tante</option>
- <option value="Cousin(e)">Cousin(e)</option>
- <option value="Ami(e)">Ami(e)</option>
- <option value="Collègue">Collègue</option>
- <option value="Voisin(e)">Voisin(e)</option>
- <option value="Autre">Autre</option>
- </select>
+ <SheetSelect inp={inp} title="Relation du contact" placeholder="Sélectionner..." value={form.contactRelation} onChange={v=>setForm(p=>({...p,contactRelation:v}))} options={RELATIONS.map(r=>({value:r,label:r}))}/>
  </div>
  <div>
  <label style={lbl}>Nom complet</label>
@@ -1705,23 +1669,7 @@ export function FicheMembreScreen({member, members, payments, payouts=[], config
            <div><label style={lbl}>Date d'adhésion</label><input style={inp} type="date" value={form.joinDate} onChange={e=>setForm(p=>({...p,joinDate:e.target.value}))}/></div>
            <div style={{borderTop:`1px solid ${C.grb}`,marginTop:6,paddingTop:12,fontSize:13,fontWeight:700,color:C.text}}>Personne à contacter si introuvable</div>
            <div><label style={lbl}>Lien de parenté</label>
-             <select style={inp} value={form.contactRelation} onChange={e=>setForm(p=>({...p,contactRelation:e.target.value}))}>
-               <option value="">Sélectionner...</option>
-               <option value="Époux/Épouse">Époux/Épouse</option>
-               <option value="Père">Père</option>
-               <option value="Mère">Mère</option>
-               <option value="Frère">Frère</option>
-               <option value="Sœur">Sœur</option>
-               <option value="Fils">Fils</option>
-               <option value="Fille">Fille</option>
-               <option value="Oncle">Oncle</option>
-               <option value="Tante">Tante</option>
-               <option value="Cousin(e)">Cousin(e)</option>
-               <option value="Ami(e)">Ami(e)</option>
-               <option value="Collègue">Collègue</option>
-               <option value="Voisin(e)">Voisin(e)</option>
-               <option value="Autre">Autre</option>
-             </select>
+             <SheetSelect inp={inp} title="Relation du contact" placeholder="Sélectionner..." value={form.contactRelation} onChange={v=>setForm(p=>({...p,contactRelation:v}))} options={RELATIONS.map(r=>({value:r,label:r}))}/>
            </div>
            <div><label style={lbl}>Nom du contact</label><input style={inp} value={form.contactName} onChange={e=>setForm(p=>({...p,contactName:e.target.value}))}/></div>
            <div><label style={lbl}>Téléphone du contact</label><input style={inp} value={form.contactPhone} onChange={e=>setForm(p=>({...p,contactPhone:e.target.value}))}/></div>
@@ -2060,12 +2008,7 @@ export function PaiementScreen({config,members,payments,onSave,onSaveBatch,onBac
  <div style={{flex:1,overflowY:'auto',padding:16,paddingBottom:100,display:'flex',flexDirection:'column',gap:14}}>
  <div>
  <label style={lbl}>Membre *</label>
- <select style={errors.memberId?{...inp,border:`1px solid ${C.rd}`}:inp} value={form.memberId} onChange={e=>f({memberId:e.target.value})}>
- <option value="">— Sélectionner un membre —</option>
- {[...activeMembers].sort((a,b)=>(a.slots?.[0]?.order||a.order||0)-(b.slots?.[0]?.order||b.order||0)).map(m=>(
- <option key={m.id} value={m.id}>{m.name}{m.slots?.length>1?` (${m.slots.length} places)`:''}</option>
- ))}
- </select>
+ <SheetSelect inp={errors.memberId?{...inp,border:`1px solid ${C.rd}`}:inp} title="Membre" placeholder="— Sélectionner un membre —" value={form.memberId} onChange={v=>f({memberId:v})} options={[...activeMembers].sort((a,b)=>(a.slots?.[0]?.order||a.order||0)-(b.slots?.[0]?.order||b.order||0)).map(m=>({value:m.id,label:`${m.name}${m.slots?.length>1?` (${m.slots.length} places)`:''}`}))}/>
  {errors.memberId&&<p style={{color:C.rd,fontSize:12,marginTop:4}}>{errors.memberId}</p>}
  </div>
 
@@ -2102,9 +2045,7 @@ export function PaiementScreen({config,members,payments,onSave,onSaveBatch,onBac
  <div style={{display:'flex',gap:8}}>
  <div style={{flex:1,minWidth:0}}>
  <label style={lbl}>Mode de paiement</label>
- <select style={inp} value={form.mode} onChange={e=>f({mode:e.target.value})}>
- {MODES.map(m=><option key={m}>{m}</option>)}
- </select>
+ <SheetSelect inp={inp} title="Mode de paiement" value={form.mode} onChange={v=>f({mode:v})} options={MODES.map(m=>({value:m,label:m}))}/>
  </div>
  <div style={{flex:1,minWidth:0}}>
  <label style={lbl}>Date</label>
@@ -2721,6 +2662,46 @@ function RapportListes({config,members,payments,payouts=[]}) {
 }
 
 
+const RELATIONS=['Époux/Épouse','Père','Mère','Frère','Sœur','Fils','Fille','Oncle','Tante','Cousin(e)','Ami(e)','Collègue','Voisin(e)','Autre']
+
+function SheetSelect({value,onChange,options,placeholder='— Sélectionner —',title,inp,disabled=false}) {
+ const [open,setOpen]=useState(false)
+ const cur=options.find(o=>String(o.value)===String(value))
+ return (
+ <>
+ <button type="button" disabled={disabled} onClick={()=>{if(!disabled) setOpen(true)}} style={{...inp,display:'flex',alignItems:'center',justifyContent:'space-between',textAlign:'left',cursor:'pointer',fontFamily:'inherit',color:cur?C.text:C.text2}}>
+ <span>{cur?cur.label:placeholder}</span><span style={{fontSize:12,color:C.text2}}>▾</span>
+ </button>
+ {open&&(
+ <div onClick={()=>setOpen(false)} style={{position:'fixed',inset:0,backgroundColor:'rgba(0,0,0,0.55)',zIndex:300,display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
+ <style>{`@keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}`}</style>
+ <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,backgroundColor:C.white,borderRadius:'20px 20px 0 0',maxHeight:'75vh',display:'flex',flexDirection:'column',animation:'sheetUp .25s ease-out'}}>
+ <div style={{width:40,height:4,borderRadius:2,backgroundColor:C.grb,margin:'10px auto 4px'}}/>
+ <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'8px 16px 10px'}}>
+ <div style={{fontSize:15,fontWeight:700,color:C.text}}>{title||placeholder}</div>
+ <button type="button" onClick={()=>setOpen(false)} style={{background:C.gr,border:'none',borderRadius:8,width:30,height:30,fontSize:14,color:C.text2,cursor:'pointer'}}>✕</button>
+ </div>
+ <div style={{overflowY:'auto',padding:'0 12px calc(env(safe-area-inset-bottom) + 20px)'}}>
+ {options.map(o=>{
+ const on=String(o.value)===String(value)
+ return (
+ <button type="button" key={String(o.value)} onClick={()=>{onChange(o.value);setOpen(false)}} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,width:'100%',padding:'13px 12px',marginBottom:6,textAlign:'left',fontSize:14,fontFamily:'inherit',cursor:'pointer',borderRadius:10,border:`1px solid ${on?C.g:C.grb}`,backgroundColor:on?C.gl:C.white,color:C.text,fontWeight:on?700:500}}>
+ <span>{o.label}</span>
+ <span style={{display:'flex',alignItems:'center',gap:8}}>
+ {o.badge&&<span style={{fontSize:10,fontWeight:700,color:C.gd,backgroundColor:C.gl,borderRadius:6,padding:'2px 7px'}}>{o.badge}</span>}
+ {on&&<span style={{color:C.g,fontWeight:800}}>✓</span>}
+ </span>
+ </button>
+ )
+ })}
+ </div>
+ </div>
+ </div>
+ )}
+ </>
+ )
+}
+
 export function RapportScreen({config,members,payments,payouts,cycles,forcedAdvances,onPayout,onRenew,onForceAdvance,onUpdateConfig,onBack}) {
  const sym=config.currency?.symbol||config.currency?.code||'F'
  const nbSlots=config.nbSlots||config.nbMembers||members.length||1
@@ -2920,9 +2901,7 @@ export function RapportScreen({config,members,payments,payouts,cycles,forcedAdva
  {pendingCycles.length>1&&(
  <div>
  <label style={lbl}>Cycle à verser</label>
- <select style={{...inp,cursor:'pointer'}} value={targetCycle} onChange={e=>setVersForm(p=>({...p,targetCycle:e.target.value}))}>
- {pendingCycles.map(c=><option key={c} value={c}>Cycle {c}</option>)}
- </select>
+ <SheetSelect inp={{...inp,cursor:'pointer'}} title="Cycle à verser" value={targetCycle} onChange={v=>setVersForm(p=>({...p,targetCycle:String(v)}))} options={pendingCycles.map(c=>({value:c,label:`Cycle ${c}`}))}/>
  </div>
  )}
  <div style={{backgroundColor:C.gl,borderRadius:10,padding:14}}>
@@ -2942,12 +2921,7 @@ export function RapportScreen({config,members,payments,payouts,cycles,forcedAdva
  )}
  <div>
  <label style={lbl}>Bénéficiaire *</label>
- <select style={{...inp,cursor:'pointer'}} value={versForm.beneficiary} onChange={e=>setVersForm(p=>({...p,beneficiary:e.target.value}))}>
- <option value="">— Sélectionner —</option>
- {members.filter(m=>m.status!=='sorti').map(m=>({m,f:[...slotsOf(m)].sort((x,y)=>x-y).find(o=>!servedSet.has(o))})).filter(x=>x.f!=null).sort((x,y)=>x.f-y.f).map(({m,f})=>(
- <option key={m.id} value={m.id}>{m.name} · place #{f}{suggested&&suggested.id===m.id?' (suggéré)':''}</option>
- ))}
- </select>
+ <SheetSelect inp={inp} title="Bénéficiaire" value={versForm.beneficiary} onChange={v=>setVersForm(p=>({...p,beneficiary:v}))} options={members.filter(m=>m.status!=='sorti').map(m=>({m,f:[...slotsOf(m)].sort((x,y)=>x-y).find(o=>!servedSet.has(o))})).filter(x=>x.f!=null).sort((x,y)=>x.f-y.f).map(({m,f})=>({value:m.id,label:`${m.name} · place #${f}`,badge:suggested&&suggested.id===m.id?'suggéré':''}))}/>
  </div>
  {versForm.beneficiary&&(()=>{
  const m=members.find(x=>x.id===versForm.beneficiary)
@@ -2955,10 +2929,7 @@ export function RapportScreen({config,members,payments,payouts,cycles,forcedAdva
  return (
  <div>
  <label style={lbl}>Tour bénéficiaire *</label>
- <select style={{...inp,cursor:'pointer'}} value={versForm.slotOrder} onChange={e=>setVersForm(p=>({...p,slotOrder:e.target.value}))}>
- <option value="">— Sélectionner le tour —</option>
- {m.slots.map(s=><option key={s.slotId||s.order} value={s.order}>Tour #{s.order}</option>)}
- </select>
+ <SheetSelect inp={{...inp,cursor:'pointer'}} title="Place à servir" placeholder="— Sélectionner la place —" value={versForm.slotOrder} onChange={v=>setVersForm(p=>({...p,slotOrder:String(v)}))} options={m.slots.filter(sl=>!servedSet.has(sl.order)).map(sl=>({value:sl.order,label:`Place #${sl.order}`}))}/>
  </div>
  )
  })()}
@@ -3003,9 +2974,7 @@ export function RapportScreen({config,members,payments,payouts,cycles,forcedAdva
  <div><label style={lbl}>Frais de gestion (%)</label><input style={inp} type="number" min="0" max="100" placeholder="0" value={versForm.frais} onChange={e=>setVersForm(p=>({...p,frais:e.target.value}))}/></div>
  <div>
  <label style={lbl}>Mode</label>
- <select style={{...inp,cursor:'pointer'}} value={versForm.mode} onChange={e=>setVersForm(p=>({...p,mode:e.target.value}))}>
- {MODES.map(m=><option key={m}>{m}</option>)}
- </select>
+ <SheetSelect inp={inp} title="Mode de paiement" value={versForm.mode} onChange={v=>setVersForm(p=>({...p,mode:v}))} options={MODES.map(m=>({value:m,label:m}))}/>
  </div>
  <div><label style={lbl}>Date</label><input style={inp} type="date" value={versForm.date} onChange={e=>setVersForm(p=>({...p,date:e.target.value}))}/></div>
  <div><label style={lbl}>Note</label><input style={inp} type="text" placeholder="Optionnel..." value={versForm.note} onChange={e=>setVersForm(p=>({...p,note:e.target.value}))}/></div>
@@ -3157,14 +3126,7 @@ function CotisationDatesModal({config,onSave,onCancel}) {
  const disabled=i>0 && !prevVal
  const options=Array.from({length:MAX_MOIS_DAY},(_,d)=>d+1).filter(d=>!prevVal||d>prevVal)
  return (
- <select key={i} disabled={disabled} style={{...inp,cursor:disabled?'not-allowed':'pointer',flex:'1 1 90px',opacity:disabled?0.5:1}} value={dates[i]||''}
- onChange={e=>{
- const v=Number(e.target.value)
- setDates(p=>{ const arr=[...p]; arr[i]=v; for(let j=i+1;j<arr.length;j++) arr[j]=''; return arr })
- }}>
- <option value="">Date {i+1}</option>
- {options.map(d=><option key={d} value={d}>{d}</option>)}
- </select>
+ <SheetSelect key={i} disabled={disabled} inp={{...inp,cursor:disabled?'not-allowed':'pointer',flex:'1 1 90px',opacity:disabled?0.5:1}} title={`Date ${i+1}`} placeholder={`Date ${i+1}`} value={dates[i]||''} onChange={v0=>{const v=Number(v0);setDates(p=>{ const arr=[...p]; arr[i]=v; for(let j=i+1;j<arr.length;j++) arr[j]=''; return arr })}} options={options.map(d=>({value:d,label:String(d)}))}/>
  )
  })}
  </div>
@@ -3180,14 +3142,7 @@ function CotisationDatesModal({config,onSave,onCancel}) {
  const disabled=i>0 && !prevVal
  const options=WEEKDAYS.filter((_,idx)=>idx>prevIdx)
  return (
- <select key={i} disabled={disabled} style={{...inp,cursor:disabled?'not-allowed':'pointer',flex:'1 1 140px',opacity:disabled?0.5:1}} value={days[i]||''}
- onChange={e=>{
- const v=e.target.value
- setDays(p=>{ const arr=[...p]; arr[i]=v; for(let j=i+1;j<arr.length;j++) arr[j]=''; return arr })
- }}>
- <option value="">Jour {i+1}</option>
- {options.map(d=><option key={d} value={d}>{d}</option>)}
- </select>
+ <SheetSelect key={i} disabled={disabled} inp={{...inp,cursor:disabled?'not-allowed':'pointer',flex:'1 1 140px',opacity:disabled?0.5:1}} title={`Jour ${i+1}`} placeholder={`Jour ${i+1}`} value={days[i]||''} onChange={v=>{setDays(p=>{ const arr=[...p]; arr[i]=v; for(let j=i+1;j<arr.length;j++) arr[j]=''; return arr })}} options={options.map(d=>({value:d,label:String(d)}))}/>
  )
  })}
  </div>
