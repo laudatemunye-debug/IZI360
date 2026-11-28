@@ -847,9 +847,10 @@ export function HomeScreen({config,members,payments,payouts,cycles,forcedAdvance
 
  const dueDate=config.frequencyUnit?getNextDueDate(config):null
  const unpaidMembersList=unpaidMemberIds.map(id=>members.find(m=>m.id===id)).filter(Boolean)
+ const lateMembers=buildReport(config,members,payments).rows.filter(r=>r.lateCount>0).map(r=>r.m)
  const notifications=[]
- if(dueDate&&isDuePassed(dueDate)&&unpaidMembersList.length>0){
- notifications.push({id:'retard',type:'retard',title:'Retard de cotisation',sub:`${unpaidMembersList.map(m=>m.name).join(', ')} — Cycle ${currentCycle}`,icon:TriangleAlert,bg:C.rdl,fg:C.rd,members:unpaidMembersList,cycle:currentCycle})
+ if(lateMembers.length>0){
+ notifications.push({id:'retard',type:'retard',title:'Retard de cotisation',sub:`${lateMembers.map(m=>m.name).join(', ')} — en retard`,icon:TriangleAlert,bg:C.rdl,fg:C.rd,members:lateMembers,cycle:currentCycle})
  }
  if(dueDate&&isDueTomorrow(dueDate)&&unpaidMembersList.length>0){
  notifications.push({id:'rappel',type:'rappel',title:'Rappel : demain dernier jour de paie',sub:`${unpaidMembersList.map(m=>m.name).join(', ')} n'ont pas encore payé`,icon:CalendarClock,bg:C.ambl,fg:C.ambd,members:unpaidMembersList,cycle:currentCycle})
@@ -2154,10 +2155,14 @@ export function ImpayesScreen({config,members,payments,payouts,onBack,onPay}) {
  const closedSlots=new Set(payouts.map(p=>p.slotOrder||p.cycle))
  const activeSlots=Array.from({length:nbSlots},(_,i)=>i+1).filter(o=>!closedSlots.has(o))
  const paidSlots=completeSlots(payments,currentCycle,config.cotisation)
- const unpaid=(tontineNotStarted(config)?[]:activeSlots.filter(o=>!paidSlots.has(o))).map(order=>{
- const member=members.find(m=>m.slots?m.slots.some(s=>s.order===order):m.order===order)
- return {order,member}
+ const rep=buildReport(config,members,payments)
+ const unpaid=[]
+ rep.rows.forEach(r=>{
+ const byOrder=new Map()
+ r.cycles.filter(x=>x.late).forEach(x=>byOrder.set(x.order,(byOrder.get(x.order)||0)+1))
+ byOrder.forEach((n,order)=>unpaid.push({order,member:r.m,late:n}))
  })
+ unpaid.sort((x,y)=>x.order-y.order)
  return (
  <div style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
  <div style={{backgroundColor:C.amb,padding:'calc(env(safe-area-inset-top) + 14px) 16px 16px',display:'flex',alignItems:'center',gap:10}}>
@@ -2214,10 +2219,11 @@ export function NotificationsScreen({config,members,payments,payouts,forcedAdvan
  const unpaidMembersList=[...new Set(unpaidSlots.map(order=>members.find(m=>m.slots?m.slots.some(s=>s.order===order):m.order===order)?.id))].map(id=>members.find(m=>m.id===id)).filter(Boolean)
  const dueDate=config.frequencyUnit?getNextDueDate(config):null
  const cycleVerse=payouts.some(p=>p.cycle===currentCycle)
+ const lateMembers=buildReport(config,members,payments).rows.filter(r=>r.lateCount>0).map(r=>r.m)
 
  const notifications=[]
- if(dueDate&&isDuePassed(dueDate)&&unpaidMembersList.length>0){
- notifications.push({id:'retard',type:'retard',title:'Retard de cotisation',sub:`Cycle ${currentCycle} — le paiement était attendu le ${formatDueDate(dueDate)}`,icon:TriangleAlert,bg:C.rdl,fg:C.rd,members:unpaidMembersList,cycle:currentCycle})
+ if(lateMembers.length>0){
+ notifications.push({id:'retard',type:'retard',title:'Retard de cotisation',sub:`${lateMembers.length} membre(s) en retard`,icon:TriangleAlert,bg:C.rdl,fg:C.rd,members:lateMembers,cycle:currentCycle})
  }
  if(dueDate&&isDueTomorrow(dueDate)&&unpaidMembersList.length>0){
  notifications.push({id:'rappel',type:'rappel',title:'Rappel : demain dernier jour de paie',sub:`Échéance le ${formatDueDate(dueDate)} — Cycle ${currentCycle}`,icon:CalendarClock,bg:C.ambl,fg:C.ambd,members:unpaidMembersList,cycle:currentCycle})
