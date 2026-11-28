@@ -181,6 +181,21 @@ export default function TontineModule({ assocId, onExit }) {
     }
   }
 
+  useEffect(() => {
+    if (!activeTontineId || !config || !members.length) return
+    const bad = members.some(m => (m.slots || []).some(sl => sl.cycle != null))
+    if (!bad) return
+    const nm = members.map(m => {
+      const keep = (m.slots || []).filter(sl => sl.cycle == null)
+      if (!keep.length) return m
+      return { ...m, slots: keep.map((sl, i) => ({ ...sl, slotNum: i + 1 })) }
+    })
+    const total = nm.reduce((t, mb) => t + (mb.slots?.length || 1), 0)
+    const cfg = { ...config, nbSlots: total, nbMembers: total }
+    setMembers(nm); setConfig(cfg)
+    persist(activeTontineId, nm, undefined, undefined, undefined, cfg)
+  }, [members, config, activeTontineId])
+
   const handlePayout = (payout) => {
     const py = [...payouts, payout]
     setPayouts(py)
@@ -193,8 +208,7 @@ export default function TontineModule({ assocId, onExit }) {
     if (lastBenefId) {
       newMembers = members.map(m => {
         if (m.id === lastBenefId) {
-          const newSlot = { slotId: genId(), order: (config.nbSlots || members.length) + 1, slotNum: (m.slots?.length || 1) + 1, cycle: newCycle }
-          return { ...m, slots: [...(m.slots || []), newSlot] }
+                    return m
         }
         return m
       })
