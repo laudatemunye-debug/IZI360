@@ -88,9 +88,10 @@ async function vectorPDF(root, opts) {
   if (!rr.width || !rr.height) throw new Error('élément vide')
   const pageW = (opts && opts.width) || A6_W
   const k = pageW / rr.width
-  const ox = rr.left
-  const oy = rr.top
-  const pageH = Math.max((opts && opts.minHeight) || A6_H, rr.height * k)
+  let ox = rr.left
+  let oy = rr.top
+  const pagesEl = Array.from(root.querySelectorAll('[data-pdf-page]'))
+  const pageH = pagesEl.length ? ((opts && opts.minHeight) || A6_H) : Math.max((opts && opts.minHeight) || A6_H, rr.height * k)
   const pdf = new jsPDF({ unit: 'pt', format: [pageW, pageH], orientation: pageW > pageH ? 'landscape' : 'portrait', compress: true })
 
   const alpha = (a, fn) => {
@@ -256,7 +257,16 @@ async function vectorPDF(root, opts) {
     for (const c of node.childNodes) await walk(c)
   }
 
-  await walk(root)
+  if (pagesEl.length) {
+    for (let i = 0; i < pagesEl.length; i++) {
+      if (i > 0) pdf.addPage([pageW, pageH], pageW > pageH ? 'landscape' : 'portrait')
+      const pr = pagesEl[i].getBoundingClientRect()
+      ox = pr.left; oy = pr.top
+      await walk(pagesEl[i])
+    }
+  } else {
+    await walk(root)
+  }
   return pdf
 }
 

@@ -2438,7 +2438,8 @@ function DocMembre({r,data,config,sym,innerRef}) {
 
 
 function DocEvolution({data,config,sym,innerRef,payouts=[]}) {
- const CH=10
+ const CH=10, RP=10
+ const PW=1000, PH=Math.round(1000*595.28/841.89)
  const cyc=Array.from({length:data.nbCycles},(_,i)=>i+1)
  const chunks=[]
  for(let i=0;i<cyc.length;i+=CH) chunks.push(cyc.slice(i,i+CH))
@@ -2460,14 +2461,24 @@ function DocEvolution({data,config,sym,innerRef,payouts=[]}) {
  const servedBy=new Map()
  payouts.forEach(py=>{ if(py&&py.cycle!=null) servedBy.set(Number(py.cycle),py) })
  const servedList=[...servedBy.values()].sort((a,b)=>a.cycle-b.cycle)
- return (
- <DocShell config={config} title="Évolution de contribution" sub={`Début : ${startTxt} · Cotisation : ${num(data.cot)} ${sym} par place et par tour · ${config.frequency||''} · Tour du jour : ${data.effCycle}/${data.nbCycles} · Édité le ${fdShort(new Date().toISOString())}`} width={1000} innerRef={innerRef}>
- <div style={{fontSize:10,color:C.text2,marginBottom:10}}>Montants en {sym}. Vert : payé · Violet : tour déjà servi · Orange : partiel · Rouge : en retard · Vide : à venir. La date sous un montant est celle du paiement.</div>
- {chunks.map((cols,ci)=>{
+ const subTxt=`Début : ${startTxt} · Cotisation : ${num(data.cot)} ${sym} par place et par tour · ${config.frequency||''} · Tour du jour : ${data.effCycle}/${data.nbCycles} · Édité le ${fdShort(new Date().toISOString())}`
+ const page=(key,children)=>(
+ <div key={key} data-pdf-page="1" style={{width:PW,height:PH,overflow:'hidden',backgroundColor:C.white}}>
+ <DocShell config={config} title="Évolution de contribution" sub={subTxt} width={PW}>{children}</DocShell>
+ </div>
+ )
+ const legend=<div style={{fontSize:10,color:C.text2,marginBottom:8}}>Montants en {sym}. Vert : payé · Violet : tour déjà servi · Orange : partiel · Rouge : en retard · Vide : à venir. La date sous un montant est celle du paiement.</div>
+ const rowChunks=[]
+ for(let i=0;i<data.rows.length;i+=RP) rowChunks.push(data.rows.slice(i,i+RP))
+ if(!rowChunks.length) rowChunks.push([])
+ const pages=[]
+ chunks.forEach((cols,ci)=>{
  const last=ci===chunks.length-1
- return (
- <div key={ci} style={{marginBottom:16}}>
- {chunks.length>1&&<div style={{fontSize:11,fontWeight:700,color:C.gd,marginBottom:4}}>Tours {cols[0]} à {cols[cols.length-1]}</div>}
+ rowChunks.forEach((rs,ri)=>{
+ const lastR=ri===rowChunks.length-1
+ pages.push(page(`p${ci}-${ri}`,<>
+ {legend}
+ <div style={{fontSize:11,fontWeight:700,color:C.gd,marginBottom:4}}>Tours {cols[0]} à {cols[cols.length-1]}{rowChunks.length>1?` · membres ${ri*RP+1} à ${ri*RP+rs.length}`:''}</div>
  <table style={{width:'100%',borderCollapse:'collapse'}}>
  <thead>
  <tr>
@@ -2484,11 +2495,11 @@ function DocEvolution({data,config,sym,innerRef,payouts=[]}) {
  </tr>
  </thead>
  <tbody>
- {data.rows.map(r=>(
+ {rs.map(r=>(
  <tr key={r.m.id}>
  <td style={nameTd}>
  <div style={{fontSize:12,fontWeight:700,color:C.text}}>{short(r.m.name)}</div>
- <div style={{fontSize:9,color:C.text2}}>{r.slots.length>1?'Tours':'Tour'} {r.slots.map(s=>'#'+s.order).join(', ')}</div>
+ <div style={{fontSize:9,color:C.text2}}>{r.slots.length>1?'Places':'Place'} {r.slots.map(s=>'#'+s.order).join(', ')}</div>
  </td>
  {cols.map(c=>{
  const st=stOf(r,c)
@@ -2507,7 +2518,7 @@ function DocEvolution({data,config,sym,innerRef,payouts=[]}) {
  </tr>
  ))}
  </tbody>
- <tfoot>
+ {lastR&&<tfoot>
  <tr>
  <td style={{padding:'6px',fontSize:11,fontWeight:800,color:C.gd,backgroundColor:C.gl}}>Total par tour</td>
  {cols.map(c=>(
@@ -2516,17 +2527,18 @@ function DocEvolution({data,config,sym,innerRef,payouts=[]}) {
  {last&&<td style={{padding:'6px 3px',fontSize:11,fontWeight:800,color:C.g,backgroundColor:C.gl,textAlign:'center',borderLeft:`1px solid ${C.white}`}}>{num(totalPaid)}</td>}
  {last&&<td style={{padding:'6px 3px',fontSize:11,fontWeight:800,color:C.gd,backgroundColor:C.gl,textAlign:'center',borderLeft:`1px solid ${C.white}`}}>{num(totalRest)}</td>}
  </tr>
- </tfoot>
+ </tfoot>}
  </table>
- </div>
- )
- })}
- <div style={{marginTop:6}}>
+ </>))
+ })
+ })
+ pages.push(page('served',<>
  <div style={{fontSize:12,fontWeight:700,color:C.purd,marginBottom:6}}>Tours déjà servis ({servedList.length}/{data.nbCycles})</div>
  <table style={{width:'100%',borderCollapse:'collapse'}}>
  <thead><tr>
  <th style={{...th,textAlign:'left',padding:'6px 6px',backgroundColor:C.pur,color:C.purd}}>Tour</th>
  <th style={{...th,textAlign:'left',backgroundColor:C.pur,color:C.purd}}>Bénéficiaire</th>
+ <th style={{...th,backgroundColor:C.pur,color:C.purd}}>Place</th>
  <th style={{...th,backgroundColor:C.pur,color:C.purd}}>Date du versement</th>
  <th style={{...th,textAlign:'right',backgroundColor:C.pur,color:C.purd}}>Montant versé</th>
  </tr></thead>
@@ -2535,20 +2547,20 @@ function DocEvolution({data,config,sym,innerRef,payouts=[]}) {
  <tr key={py.cycle}>
  <td style={{...nameTd,fontWeight:700,fontSize:12}}>Tour {py.cycle}</td>
  <td style={{...nameTd,fontSize:12}}>{short(py.memberName||((data.rows.find(r=>r.m.id===py.memberId)||{m:{}}).m.name)||'—')}</td>
+ <td style={{...nameTd,fontSize:12,textAlign:'center'}}>{py.slotOrder?'#'+py.slotOrder:'—'}</td>
  <td style={{...nameTd,fontSize:12,textAlign:'center'}}>{py.date?fdShort(py.date):'—'}</td>
  <td style={{...nameTd,fontSize:12,fontWeight:800,color:C.purd,textAlign:'right'}}>{num(py.amount)} {sym}</td>
  </tr>
  ))}
- {servedList.length===0&&<tr><td colSpan={4} style={{...nameTd,fontSize:12,color:C.text2}}>Aucun tour servi pour l’instant.</td></tr>}
+ {servedList.length===0&&<tr><td colSpan={5} style={{...nameTd,fontSize:12,color:C.text2}}>Aucun tour servi pour l’instant.</td></tr>}
  </tbody>
  {servedList.length>0&&<tfoot><tr>
- <td colSpan={3} style={{padding:'6px',fontSize:11,fontWeight:800,color:C.purd,backgroundColor:C.pur}}>Total versé</td>
+ <td colSpan={4} style={{padding:'6px',fontSize:11,fontWeight:800,color:C.purd,backgroundColor:C.pur}}>Total versé</td>
  <td style={{padding:'6px',fontSize:11,fontWeight:800,color:C.purd,backgroundColor:C.pur,textAlign:'right'}}>{num(servedList.reduce((t,py)=>t+(Number(py.amount)||0),0))} {sym}</td>
  </tr></tfoot>}
  </table>
- </div>
- </DocShell>
- )
+ </>))
+ return <div ref={innerRef} style={{width:PW,backgroundColor:C.white}}>{pages}</div>
 }
 
 function RapportListes({config,members,payments,payouts=[]}) {
