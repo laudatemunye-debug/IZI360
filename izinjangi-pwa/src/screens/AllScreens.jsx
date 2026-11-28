@@ -2288,6 +2288,10 @@ function buildReport(config,members,payments){
  const effCycle=effCycleOf(config)
  const nbCycles=Math.max(Number(config.nbSlots||config.nbMembers||0),effCycle)
  const started=!tontineNotStarted(config)
+ const today0=new Date(); today0.setHours(0,0,0,0)
+ let calLate=0
+ for(let c=1;c<=nbCycles;c++){ const d=getCycleDueDate(config,c); if(!d||d>=today0) break; calLate=c }
+ const lateLimit=started?Math.max(calLate,currentCycle-1):0
  const rows=members.filter(m=>m.status!=='sorti').map(m=>{
  const slots=[...(m.slots||[{order:m.order||1}])].sort((a,b)=>a.order-b.order)
  const pays=payments.filter(p=>p.type==='cotisation'&&p.memberId===m.id)
@@ -2298,7 +2302,7 @@ function buildReport(config,members,payments){
  slots.forEach(s=>{
  const got=slotPaidAmount(payments,s.order,c)
  const rem=Math.max(0,cot-got)
- const late=started&&c<=effCycle&&rem>0
+ const late=started&&c<=lateLimit&&rem>0
  cycles.push({cycle:c,order:s.order,got,rem,late})
  paid+=got
  rest+=rem
@@ -2755,12 +2759,8 @@ export function RapportScreen({config,members,payments,payouts,cycles,forcedAdva
  const targetFraisAmt=Math.round(targetBrut*fraisPct/100)
  const targetNet=targetBrut-targetFraisAmt
  const enCaisse=payments.filter(p=>p.type==='cotisation'&&!closedCycles.has(p.cycle)).reduce((s,p)=>s+(p.amount||0),0)
- const lateRows=tontineNotStarted(config)?[]:members.filter(m=>m.status!=='sorti').map(m=>{
- const orders=m.slots?m.slots.map(x=>x.order):[m.order].filter(Boolean)
- let late=0,owed=0
- orders.forEach(o=>{ for(let c=1;c<=currentCycle;c++){ {const rem=slotRemaining(payments,o,c,config.cotisation);if(rem>0){late++;owed+=rem}} } })
- return {m,late,owed}
- }).filter(r=>r.late>0)
+ const rep=buildReport(config,members,payments)
+ const lateRows=rep.rows.filter(r=>r.lateCount>0).map(r=>({m:r.m,late:r.lateCount,owed:r.lateOwed}))
 
  const slotRows=Array.from({length:nbSlots},(_,i)=>{
  const order=i+1
@@ -2774,7 +2774,7 @@ export function RapportScreen({config,members,payments,payouts,cycles,forcedAdva
  return {order,payout,total,status,member}
  })
 
- const currentSlotMember=members.find(m=>m.slots?m.slots.some(s=>s.order===currentCycle):m.order===currentCycle)
+ const currentSlotMember=suggested
 
  const submitVersement=()=>{
  if(!benefM) return alert('Sélectionnez un bénéficiaire.')
@@ -3031,7 +3031,7 @@ export function RapportScreen({config,members,payments,payouts,cycles,forcedAdva
  {l:'Slots impayés', v:unpaidCount, sub:'ce cycle', c:C.amb },
  {l:'Tours clôturés',v:payouts.length, sub:`sur ${nbSlots}`,c:C.bl },
  {l:'En caisse (non versé)', v:enCaisse.toLocaleString('fr-FR'), sub:`${sym} cotisés, pas encore versés`, c:C.pur },
- {l:'Membres en retard', v:lateRows.length, sub:`${lateRows.reduce((t,r)=>t+r.late,0)} tour(s) de retard au total`, c:C.rd },
+ {l:'Membres en retard', v:lateRows.length, sub:`${lateRows.reduce((t,r)=>t+r.late,0)} place(s)-tour(s) · ${fmt(lateRows.reduce((t,r)=>t+r.owed,0),sym)}`, c:C.rd },
  {l:'Total versé', v:totalPaid.toLocaleString('fr-FR'), sub:`${sym}`, c:C.gd },
  ].map(({l,v,sub,c})=>(
  <div key={l} style={{backgroundColor:C.white,border:`1px solid ${C.grb}`,borderRadius:8,padding:'10px 12px'}}>
