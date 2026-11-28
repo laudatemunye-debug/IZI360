@@ -1,3 +1,4 @@
+import SheetDate from './SheetDate.jsx'
 import { useState, useEffect } from 'react'
 import { X } from 'lucide-react'
 
@@ -176,7 +177,7 @@ export default function SuperAdmin({ onClose }) {
                 <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div><label style={lbl}>Titre (100 caractères max)</label><input style={inp} maxLength={100} value={msgForm.title} onChange={(e) => setMsgForm((p) => ({ ...p, title: e.target.value }))} /></div>
                   <div><label style={lbl}>Message (500 caractères max)</label><textarea style={{ ...inp, minHeight: 90, resize: 'vertical' }} maxLength={500} value={msgForm.body} onChange={(e) => setMsgForm((p) => ({ ...p, body: e.target.value }))} /></div>
-                  <div style={{ minWidth: 0 }}><label style={lbl}>Visible jusqu'au (optionnel)</label><input style={inp} type="date" value={msgForm.expiresAt} onChange={(e) => setMsgForm((p) => ({ ...p, expiresAt: e.target.value }))} /></div>
+                  <div style={{ minWidth: 0 }}><label style={lbl}>Visible jusqu'au (optionnel)</label><SheetDate inp={inp} clearable title="Visible jusqu'au" value={msgForm.expiresAt} onChange={(v) => setMsgForm((p) => ({ ...p, expiresAt: v }))} /></div>
                   <button style={btn()} disabled={busy} onClick={sendMessage}>📣 Envoyer à tous</button>
                 </div>
                 {messages.map((m) => (
@@ -204,7 +205,7 @@ export default function SuperAdmin({ onClose }) {
                     </div>
                   ))}
                   {pollForm.options.length < 6 && <button style={btn(C.gl, C.gd)} onClick={() => setPollForm((p) => ({ ...p, options: [...p.options, ''] }))}>+ Ajouter une option</button>}
-                  <div style={{ minWidth: 0 }}><label style={lbl}>Se termine le (optionnel)</label><input style={inp} type="date" value={pollForm.closesAt} onChange={(e) => setPollForm((p) => ({ ...p, closesAt: e.target.value }))} /></div>
+                  <div style={{ minWidth: 0 }}><label style={lbl}>Se termine le (optionnel)</label><SheetDate inp={inp} clearable title="Se termine le" value={pollForm.closesAt} onChange={(v) => setPollForm((p) => ({ ...p, closesAt: v }))} /></div>
                   <label style={{ fontSize: 13, color: C.text2, display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={pollForm.notify} onChange={(e) => setPollForm((p) => ({ ...p, notify: e.target.checked }))} /> Prévenir par notification</label>
                   <button style={btn()} disabled={busy} onClick={createPoll}>📊 Lancer le sondage</button>
                 </div>
