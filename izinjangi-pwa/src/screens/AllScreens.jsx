@@ -2735,7 +2735,7 @@ export function RapportScreen({config,members,payments,payouts,cycles,forcedAdva
  const suggested=nextFree?members.find(m=>m.status!=='sorti'&&slotsOf(m).includes(nextFree)):null
  useEffect(()=>{
  if(!versForm.beneficiary&&suggested) setVersForm(f=>({...f,beneficiary:suggested.id}))
- },[suggested&&suggested.id])
+ },[suggested&&suggested.id,versForm.beneficiary,payouts.length])
  const targetPayments=payments.filter(p=>p.cycle===targetCycle&&p.type==='cotisation')
  const targetBrut=targetPayments.reduce((s,p)=>s+(p.amount||0),0)
  const targetPaidSlots=completeSlots(payments,targetCycle,config.cotisation)
@@ -2785,6 +2785,7 @@ export function RapportScreen({config,members,payments,payouts,cycles,forcedAdva
  setVersPinStep(false)
  setVersPinError('')
  setVersView(false)
+ setVersForm(f=>({...f,beneficiary:'',slotOrder:'',targetCycle:'',note:''}))
  setFacture(p)
  }
  const confirmVersement=()=>{
