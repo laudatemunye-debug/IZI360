@@ -2514,7 +2514,6 @@ function DocEvolution({data,config,sym,innerRef,payouts=[]}) {
  {st==='ok'&&<><div style={{fontWeight:800,color:okColor}}>{num(p)}</div><div style={{fontSize:9,color:C.text2}}>{sd(paidDate(r,c))}</div></>}
  {st==='partial'&&<><div style={{fontWeight:800,color:C.ambd}}>{num(p)}</div><div style={{fontSize:9,color:C.ambd}}>reste {num(dueOf(r)-p)}</div></>}
  {st==='late'&&<div style={{fontWeight:700,color:C.rd}}>—</div>}
- {st==='today'&&<div style={{fontWeight:700,fontSize:10,color:C.bl}}>à payer</div>}
  </td>
  )
  })}
@@ -2765,13 +2764,11 @@ export function RapportScreen({config,members,payments,payouts,cycles,forcedAdva
 
  const slotRows=Array.from({length:nbSlots},(_,i)=>{
  const order=i+1
- const payout=payouts.find(p=>p.slotOrder===order||p.cycle===order)
+ const payout=payouts.find(p=>p.slotOrder!=null?Number(p.slotOrder)===order:p.cycle===order)
  const pays=payments.filter(p=>p.slotOrder===order&&p.type==='cotisation')
  const total=pays.reduce((s,p)=>s+(p.amount||0),0)
- const status=payout?'cloture':order===currentCycle?'encours':order<currentCycle?'passe':'futur'
- const member=payout
- ?members.find(m=>m.id===payout.memberId)
- :members.find(m=>m.slots?m.slots.some(s=>s.order===order):m.order===order)
+ const status=payout?'cloture':order===nextFree?'encours':'futur'
+ const member=members.find(m=>m.slots?m.slots.some(s=>s.order===order):m.order===order)||(payout?members.find(m=>m.id===payout.memberId):null)
  return {order,payout,total,status,member}
  })
 
@@ -2896,7 +2893,7 @@ export function RapportScreen({config,members,payments,payouts,cycles,forcedAdva
  if(versConfirm) return (
  <ConfirmModal
  title="Confirmer le versement"
- message={`Verser ${fmt(targetNet,sym)} à ${members.find(x=>x.id===versForm.beneficiary)?.name||''} pour le Cycle ${targetCycle} ?`}
+ message={`Verser ${fmt(targetNet,sym)} à ${benefM?.name||''}${freeSlot?` (place #${freeSlot})`:''} pour le Cycle ${targetCycle} ?`}
  confirmLabel="Confirmer"
  onConfirm={confirmVersement}
  onCancel={()=>setVersConfirm(false)}
@@ -2940,8 +2937,8 @@ export function RapportScreen({config,members,payments,payouts,cycles,forcedAdva
  <label style={lbl}>Bénéficiaire *</label>
  <select style={{...inp,cursor:'pointer'}} value={versForm.beneficiary} onChange={e=>setVersForm(p=>({...p,beneficiary:e.target.value}))}>
  <option value="">— Sélectionner —</option>
- {members.filter(m=>m.status!=='sorti').sort((a,b)=>(a.slots?.[0]?.order||a.order||0)-(b.slots?.[0]?.order||b.order||0)).map(m=>(
- <option key={m.id} value={m.id}>{m.name}{m.slots?.length>1?` (${m.slots.length} places)`:''}</option>
+ {members.filter(m=>m.status!=='sorti').map(m=>({m,f:[...slotsOf(m)].sort((x,y)=>x-y).find(o=>!servedSet.has(o))})).filter(x=>x.f!=null).sort((x,y)=>x.f-y.f).map(({m,f})=>(
+ <option key={m.id} value={m.id}>{m.name} · place #{f}{suggested&&suggested.id===m.id?' (suggéré)':''}</option>
  ))}
  </select>
  </div>
