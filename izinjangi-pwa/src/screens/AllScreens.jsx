@@ -2667,13 +2667,20 @@ const RELATIONS=['Époux/Épouse','Père','Mère','Frère','Sœur','Fils','Fille
 function SheetSelect({value,onChange,options,placeholder='— Sélectionner —',title,inp,disabled=false}) {
  const [open,setOpen]=useState(false)
  const cur=options.find(o=>String(o.value)===String(value))
+ useEffect(()=>{
+ if(!open) return
+ const b=document.body, h=document.documentElement
+ const prev={bo:b.style.overflow,ho:h.style.overflow,bt:b.style.touchAction}
+ b.style.overflow='hidden'; h.style.overflow='hidden'; b.style.touchAction='none'
+ return ()=>{ b.style.overflow=prev.bo; h.style.overflow=prev.ho; b.style.touchAction=prev.bt }
+ },[open])
  return (
  <>
  <button type="button" disabled={disabled} onClick={()=>{if(!disabled) setOpen(true)}} style={{...inp,display:'flex',alignItems:'center',justifyContent:'space-between',textAlign:'left',cursor:'pointer',fontFamily:'inherit',color:cur?C.text:C.text2}}>
  <span>{cur?cur.label:placeholder}</span><span style={{fontSize:12,color:C.text2}}>▾</span>
  </button>
  {open&&(
- <div onClick={()=>setOpen(false)} style={{position:'fixed',inset:0,backgroundColor:'rgba(0,0,0,0.55)',zIndex:300,display:'flex',alignItems:'flex-end',justifyContent:'center'}}>
+ <div onClick={()=>setOpen(false)} style={{position:'fixed',inset:0,backgroundColor:'rgba(0,0,0,0.55)',zIndex:300,display:'flex',alignItems:'flex-end',justifyContent:'center',touchAction:'none',overscrollBehavior:'contain'}}>
  <style>{`@keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}`}</style>
  <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,backgroundColor:C.white,borderRadius:'20px 20px 0 0',maxHeight:'75vh',display:'flex',flexDirection:'column',animation:'sheetUp .25s ease-out'}}>
  <div style={{width:40,height:4,borderRadius:2,backgroundColor:C.grb,margin:'10px auto 4px'}}/>
@@ -2681,7 +2688,7 @@ function SheetSelect({value,onChange,options,placeholder='— Sélectionner —'
  <div style={{fontSize:15,fontWeight:700,color:C.text}}>{title||placeholder}</div>
  <button type="button" onClick={()=>setOpen(false)} style={{background:C.gr,border:'none',borderRadius:8,width:30,height:30,fontSize:14,color:C.text2,cursor:'pointer'}}>✕</button>
  </div>
- <div style={{overflowY:'auto',padding:'0 12px calc(env(safe-area-inset-bottom) + 20px)'}}>
+ <div style={{overflowY:'auto',touchAction:'pan-y',overscrollBehavior:'contain',WebkitOverflowScrolling:'touch',padding:'0 12px calc(env(safe-area-inset-bottom) + 20px)'}}>
  {options.map(o=>{
  const on=String(o.value)===String(value)
  return (
