@@ -2437,7 +2437,7 @@ function DocMembre({r,data,config,sym,innerRef}) {
 }
 
 
-function DocEvolution({data,config,sym,innerRef}) {
+function DocEvolution({data,config,sym,innerRef,payouts=[]}) {
  const CH=10
  const cyc=Array.from({length:data.nbCycles},(_,i)=>i+1)
  const chunks=[]
@@ -2457,9 +2457,12 @@ function DocEvolution({data,config,sym,innerRef}) {
  const startTxt=config.startDate?fdShort(config.startDate):(config.createdAt?fdShort(config.createdAt)+' (création)':'non définie')
  const totalPaid=data.rows.reduce((t,r)=>t+r.paid,0)
  const totalRest=data.rows.reduce((t,r)=>t+r.rest,0)
+ const servedBy=new Map()
+ payouts.forEach(py=>{ if(py&&py.cycle!=null) servedBy.set(Number(py.cycle),py) })
+ const servedList=[...servedBy.values()].sort((a,b)=>a.cycle-b.cycle)
  return (
  <DocShell config={config} title="Évolution de contribution" sub={`Début : ${startTxt} · Cotisation : ${num(data.cot)} ${sym} par place et par tour · ${config.frequency||''} · Tour du jour : ${data.effCycle}/${data.nbCycles} · Édité le ${fdShort(new Date().toISOString())}`} width={1000} innerRef={innerRef}>
- <div style={{fontSize:10,color:C.text2,marginBottom:10}}>Montants en {sym}. Vert : payé · Orange : partiel · Rouge : en retard · Vide : à venir. La date sous un montant est celle du paiement.</div>
+ <div style={{fontSize:10,color:C.text2,marginBottom:10}}>Montants en {sym}. Vert : payé · Violet : tour déjà servi · Orange : partiel · Rouge : en retard · Vide : à venir. La date sous un montant est celle du paiement.</div>
  {chunks.map((cols,ci)=>{
  const last=ci===chunks.length-1
  return (
@@ -2470,9 +2473,10 @@ function DocEvolution({data,config,sym,innerRef}) {
  <tr>
  <th style={{...th,textAlign:'left',padding:'6px 6px'}}>Membre</th>
  {cols.map(c=>(
- <th key={c} style={{...th,backgroundColor:c===data.effCycle?C.g:C.gl,color:c===data.effCycle?'#fff':C.gd}}>
+ <th key={c} style={{...th,backgroundColor:servedBy.has(c)?C.purd:c===data.effCycle?C.g:C.gl,color:(servedBy.has(c)||c===data.effCycle)?'#fff':C.gd}}>
  <div>Tour {c}</div>
  <div style={{fontSize:9,fontWeight:400}}>{dueTxt(c)}</div>
+ {servedBy.has(c)&&<div style={{fontSize:9,fontWeight:700}}>Servi {sd(servedBy.get(c).date)}</div>}
  </th>
  ))}
  {last&&<th style={th}>Total versé</th>}
@@ -2489,9 +2493,10 @@ function DocEvolution({data,config,sym,innerRef}) {
  {cols.map(c=>{
  const st=stOf(r,c)
  const p=paidIn(r,c)
+ const okColor=servedBy.has(c)?C.purd:C.gd
  return (
- <td key={c} style={td(st)}>
- {st==='ok'&&<><div style={{fontWeight:800,color:C.gd}}>{num(p)}</div><div style={{fontSize:9,color:C.text2}}>{sd(paidDate(r,c))}</div></>}
+ <td key={c} style={st==='ok'&&servedBy.has(c)?{...td(st),backgroundColor:C.pur}:td(st)}>
+ {st==='ok'&&<><div style={{fontWeight:800,color:okColor}}>{num(p)}</div><div style={{fontSize:9,color:C.text2}}>{sd(paidDate(r,c))}</div></>}
  {st==='partial'&&<><div style={{fontWeight:800,color:C.ambd}}>{num(p)}</div><div style={{fontSize:9,color:C.ambd}}>reste {num(dueOf(r)-p)}</div></>}
  {st==='late'&&<div style={{fontWeight:700,color:C.rd}}>—</div>}
  </td>
@@ -2516,11 +2521,37 @@ function DocEvolution({data,config,sym,innerRef}) {
  </div>
  )
  })}
+ <div style={{marginTop:6}}>
+ <div style={{fontSize:12,fontWeight:700,color:C.purd,marginBottom:6}}>Tours déjà servis ({servedList.length}/{data.nbCycles})</div>
+ <table style={{width:'100%',borderCollapse:'collapse'}}>
+ <thead><tr>
+ <th style={{...th,textAlign:'left',padding:'6px 6px',backgroundColor:C.pur,color:C.purd}}>Tour</th>
+ <th style={{...th,textAlign:'left',backgroundColor:C.pur,color:C.purd}}>Bénéficiaire</th>
+ <th style={{...th,backgroundColor:C.pur,color:C.purd}}>Date du versement</th>
+ <th style={{...th,textAlign:'right',backgroundColor:C.pur,color:C.purd}}>Montant versé</th>
+ </tr></thead>
+ <tbody>
+ {servedList.map(py=>(
+ <tr key={py.cycle}>
+ <td style={{...nameTd,fontWeight:700,fontSize:12}}>Tour {py.cycle}</td>
+ <td style={{...nameTd,fontSize:12}}>{short(py.memberName||((data.rows.find(r=>r.m.id===py.memberId)||{m:{}}).m.name)||'—')}</td>
+ <td style={{...nameTd,fontSize:12,textAlign:'center'}}>{py.date?fdShort(py.date):'—'}</td>
+ <td style={{...nameTd,fontSize:12,fontWeight:800,color:C.purd,textAlign:'right'}}>{num(py.amount)} {sym}</td>
+ </tr>
+ ))}
+ {servedList.length===0&&<tr><td colSpan={4} style={{...nameTd,fontSize:12,color:C.text2}}>Aucun tour servi pour l’instant.</td></tr>}
+ </tbody>
+ {servedList.length>0&&<tfoot><tr>
+ <td colSpan={3} style={{padding:'6px',fontSize:11,fontWeight:800,color:C.purd,backgroundColor:C.pur}}>Total versé</td>
+ <td style={{padding:'6px',fontSize:11,fontWeight:800,color:C.purd,backgroundColor:C.pur,textAlign:'right'}}>{num(servedList.reduce((t,py)=>t+(Number(py.amount)||0),0))} {sym}</td>
+ </tr></tfoot>}
+ </table>
+ </div>
  </DocShell>
  )
 }
 
-function RapportListes({config,members,payments}) {
+function RapportListes({config,members,payments,payouts=[]}) {
  const sym=config.currency?.symbol||config.currency?.code||'F'
  const data=buildReport(config,members,payments)
  const [tab,setTab]=useState('payes')
@@ -2615,7 +2646,7 @@ function RapportListes({config,members,payments}) {
 
  const docEl=!job?null:(job.kind==='membre'
  ?(data.rows.find(x=>x.m.id===job.id)?<DocMembre r={data.rows.find(x=>x.m.id===job.id)} data={data} config={config} sym={sym} innerRef={docRef}/>:null)
- :(job.kind==='evolution'?<DocEvolution data={data} config={config} sym={sym} innerRef={docRef}/>:<DocListe kind={job.kind} data={data} config={config} sym={sym} innerRef={docRef}/>))
+ :(job.kind==='evolution'?<DocEvolution data={data} payouts={payouts} config={config} sym={sym} innerRef={docRef}/>:<DocListe kind={job.kind} data={data} config={config} sym={sym} innerRef={docRef}/>))
 
  return (
  <div style={{margin:'4px 14px 14px'}}>
@@ -2989,7 +3020,7 @@ export function RapportScreen({config,members,payments,payouts,cycles,forcedAdva
  <button onClick={()=>{setVersForm(p=>({...p,targetCycle:String(pendingCycles[0]||currentCycle)}));setVersView(true)}} style={{display:'flex',alignItems:'center',justifyContent:'center',gap:8,backgroundColor:C.gd,color:'#fff',border:'none',borderRadius:10,padding:'12px 16px',margin:'0 14px 12px',width:'calc(100% - 28px)',fontSize:14,fontWeight:700,cursor:'pointer'}}>
  <Banknote size={16}/> Verser la cagnotte{pendingCycles.length>1?` (${pendingCycles.length} en attente)`:` — Cycle ${currentCycle}${currentSlotMember?` → ${currentSlotMember.name}`:''}`}
  </button>
- <RapportListes config={config} members={members} payments={payments}/>
+ <RapportListes config={config} members={members} payments={payments} payouts={payouts}/>
  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'4px 14px 6px'}}>
  <span style={{fontSize:11,fontWeight:700,color:C.text2,textTransform:'uppercase',letterSpacing:0.5}}>Tableau des tours</span>
  </div>
