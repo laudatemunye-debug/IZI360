@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 
 const MOIS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre']
 const JOURS = ['L','M','M','J','V','S','D']
@@ -13,6 +14,18 @@ export default function SheetDate({ value, onChange, inp, title = 'Date', placeh
   const sel = parse(value)
   const t = todayP()
   const [view, setView] = useState({ y: (sel || t).y, m: (sel || t).m })
+  const ovRef = useRef(null), listRef = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+    const ov = ovRef.current, li = listRef.current
+    if (!ov || !li) return
+    const onStart = () => { const max = li.scrollHeight - li.clientHeight; if (max <= 0) return; if (li.scrollTop <= 0) li.scrollTop = 1; else if (li.scrollTop >= max) li.scrollTop = max - 1 }
+    const onMove = (e) => { if (!li.contains(e.target) || li.scrollHeight <= li.clientHeight) e.preventDefault() }
+    li.addEventListener('touchstart', onStart, { passive: true })
+    ov.addEventListener('touchmove', onMove, { passive: false })
+    return () => { li.removeEventListener('touchstart', onStart); ov.removeEventListener('touchmove', onMove) }
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -41,8 +54,8 @@ export default function SheetDate({ value, onChange, inp, title = 'Date', placeh
       <button type="button" onClick={openIt} style={{ ...inp, display: 'flex', alignItems: 'center', justifyContent: 'space-between', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit', color: sel ? TX : TX2 }}>
         <span>{label}</span><span style={{ fontSize: 14 }}>📅</span>
       </button>
-      {open && (
-        <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 300, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+      {open && createPortal(
+        <div ref={ovRef} onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 1000, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
           <style>{`@keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}`}</style>
           <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 480, backgroundColor: '#fff', borderRadius: '20px 20px 0 0', maxHeight: '85vh', overflow: 'hidden', display: 'flex', flexDirection: 'column', animation: 'sheetUp .25s ease-out' }}>
             <div style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: BR, margin: '10px auto 4px' }} />
@@ -50,7 +63,7 @@ export default function SheetDate({ value, onChange, inp, title = 'Date', placeh
               <div style={{ fontSize: 15, fontWeight: 700, color: TX }}>{title}</div>
               <button type="button" onClick={() => setOpen(false)} style={{ background: '#F1EFE8', border: 'none', borderRadius: 8, width: 30, height: 30, fontSize: 14, color: TX2, cursor: 'pointer' }}>✕</button>
             </div>
-            <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', padding: '0 16px calc(env(safe-area-inset-bottom) + 20px)' }}>
+            <div ref={listRef} style={{ flex: '1 1 auto', minHeight: 0, maxHeight: 'calc(85vh - 64px)', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-y', padding: '0 16px calc(env(safe-area-inset-bottom) + 20px)' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button type="button" style={nav} onClick={() => go(-12)}>«</button>
@@ -80,7 +93,7 @@ export default function SheetDate({ value, onChange, inp, title = 'Date', placeh
             </div>
           </div>
         </div>
-      )}
+      , document.body)}
     </>
   )
 }
